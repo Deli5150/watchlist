@@ -19,6 +19,8 @@ See README.md for features and build commands.
   seasons don't count. `src/lib/library.ts` holds the actions and the status rules (`syncStatus`).
 - Sync with Google (`src/lib/sync.ts`): per-entry last-write-wins with tombstones over `items` and
   `watches`, so two devices marking different episodes both survive.
+  Near-live (`src/lib/syncRunner.ts`): pushes ~1s after a change, and while in front checks the
+  file's Drive `version` every 8s, downloading only when another device changed it.
 - Updater: GitHub Releases of Deli5150/watchlist; asset names must match `desktop/updater.cjs` and
   `src/lib/updater.ts`. Phones use `src/ui/UpdatePrompt.tsx` (Apollo-style sheet).
 - Themes: `colors` in `src/ui/theme.ts` is one mutable object; App re-keys on theme change. Use

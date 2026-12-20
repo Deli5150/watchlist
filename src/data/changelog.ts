@@ -1,6 +1,16 @@
 /** What's New, newest first (also in CHANGELOG.md for the GitHub releases). */
 export const CHANGELOG: Array<{ version: string; date: string; items: string[] }> = [
   {
+    version: '1.0.4',
+    date: '2026-12-20',
+    items: [
+      'Sync with Google is now near-live: a change you make reaches your other devices within seconds, and an open app picks up changes from your other devices within about 10 seconds',
+      'Opening the app or switching back to it fetches your latest changes faster',
+      'A thin bar across the top shows while changes from your other devices are loading',
+      'Search starts fresh each time you come back to the Search tab'
+    ]
+  },
+  {
     version: '1.0.3',
     date: '2026-11-23',
     items: [

@@ -36,6 +36,8 @@ export interface SyncMeta {
   at: Record<string, number>
   removed: Record<string, number>
   lastSync: number
+  /** The sync file's id in Drive, remembered so opening the app skips looking it up. */
+  fileId?: string
   error?: string
 }
 

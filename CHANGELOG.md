@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.4] - 2026-12-20
+
+Changed
+- Sync with Google is now near-live: a change you make reaches your other devices within seconds, and an open app picks up changes from your other devices within about 10 seconds
+- Opening the app or switching back to it fetches your latest changes faster
+- A thin bar across the top shows while changes from your other devices are loading
+- Search starts fresh each time you come back to the Search tab
+
 ## [1.0.3] - 2026-11-23
 
 New

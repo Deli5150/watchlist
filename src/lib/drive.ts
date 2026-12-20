@@ -24,6 +24,8 @@ async function driveError(res: { status: number; text: string }, what: string): 
 
 export function driveFile(authFetch: AuthFetch) {
   let fileId: string | null = null
+  /** Drive's version number of the file as we last downloaded or uploaded it. */
+  let known: string | null = null
 
   async function findFile(): Promise<string | null> {
     if (fileId) return fileId
@@ -34,15 +36,45 @@ export function driveFile(authFetch: AuthFetch) {
     return fileId
   }
 
+  async function version(id: string): Promise<string | null> {
+    const res = await authFetch(`${DRIVE}/files/${id}?fields=version`, { headers: { Accept: 'application/json' } })
+    if (res.status === 404) {
+      fileId = null
+      return null
+    }
+    if (!res.ok) throw await driveError(res, 'check')
+    return (JSON.parse(res.text) as { version?: string }).version ?? null
+  }
+
   return {
-    async download(): Promise<SyncDoc> {
+    /** The file's id, to remember between launches (skips the lookup). */
+    get id() {
+      return fileId
+    },
+    set id(v: string | null) {
+      if (v && !fileId) fileId = v
+    },
+
+    /** True when the file may have changed since we last downloaded or uploaded it (one small request). */
+    async changed(): Promise<boolean> {
+      if (!known) return true
+      const id = await findFile()
+      if (!id) return true
+      return (await version(id)) !== known
+    },
+
+    async download(retry = false): Promise<SyncDoc> {
       const id = await findFile()
       if (!id) return emptyDoc()
-      const res = await authFetch(`${DRIVE}/files/${id}?alt=media`)
+      // Note the version before downloading: if it changes meanwhile, the next check sees it.
+      const [v, res] = await Promise.all([version(id).catch(() => null), authFetch(`${DRIVE}/files/${id}?alt=media`)])
       if (res.status === 404) {
+        // A remembered id that's gone: look the file up again before deciding there isn't one.
         fileId = null
-        return emptyDoc()
+        known = null
+        return retry ? emptyDoc() : this.download(true)
       }
+      known = v
       if (!res.ok) throw await driveError(res, 'download')
       let doc: Partial<SyncDoc> | null = null
       try {
@@ -55,8 +87,11 @@ export function driveFile(authFetch: AuthFetch) {
       const body = JSON.stringify(doc)
       const id = await findFile()
       if (id) {
-        const res = await authFetch(`${UPLOAD}/files/${id}?uploadType=media`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body })
-        if (res.ok) return
+        const res = await authFetch(`${UPLOAD}/files/${id}?uploadType=media&fields=version`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body })
+        if (res.ok) {
+          known = (JSON.parse(res.text) as { version?: string }).version ?? null
+          return
+        }
         if (res.status !== 404) throw await driveError(res, 'upload')
         fileId = null
       }
@@ -64,9 +99,11 @@ export function driveFile(authFetch: AuthFetch) {
       const multipart =
         `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: SYNC_FILE, parents: ['appDataFolder'] })}\r\n` +
         `--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`
-      const res = await authFetch(`${UPLOAD}/files?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart })
+      const res = await authFetch(`${UPLOAD}/files?uploadType=multipart&fields=id,version`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart })
       if (!res.ok) throw await driveError(res, 'upload')
-      fileId = (JSON.parse(res.text) as { id: string }).id
+      const made = JSON.parse(res.text) as { id: string; version?: string }
+      fileId = made.id
+      known = made.version ?? null
     },
 
     async email(): Promise<string | undefined> {
@@ -77,6 +114,7 @@ export function driveFile(authFetch: AuthFetch) {
 
     reset() {
       fileId = null
+      known = null
     }
   }
 }

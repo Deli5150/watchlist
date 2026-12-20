@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { useShallow } from 'zustand/react/shallow'
 import { useAsync } from '../lib/hooks'
+import { useTab } from '../lib/layout'
 import { useStore } from '../lib/store'
 import { search, type MediaSummary } from '../lib/tmdb'
 import { useRootNav } from '../nav'
@@ -18,6 +19,19 @@ export default function Search({ active }: { active?: boolean }) {
   const { scope, recent, items, setSettings } = useStore(useShallow((s) => ({ scope: s.settings.searchScope, recent: s.settings.recentSearches, items: s.items, setSettings: s.setSettings })))
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
+  // Leaving the tab clears the search, so coming back is a fresh start. (Hidden tabs are frozen and
+  // don't re-render, so this listens to the tab store; the update lands before the tab shows again.)
+  // Opening a result and going back keeps it: the tab stays current under the title page.
+  useEffect(
+    () =>
+      useTab.subscribe((s, prev) => {
+        if (prev.tab === 'search' && s.tab !== 'search') {
+          setQuery('')
+          setDebounced('')
+        }
+      }),
+    []
+  )
   useEffect(() => {
     const t = setTimeout(() => setDebounced(query.trim()), 300)
     return () => clearTimeout(t)

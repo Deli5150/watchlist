@@ -29,6 +29,7 @@ import Settings from './src/screens/Settings'
 import Title from './src/screens/Title'
 import { OverlayHost } from './src/ui/overlays'
 import { Sidebar } from './src/ui/Sidebar'
+import { SyncBar } from './src/ui/SyncBar'
 import { TabBar, TABS } from './src/ui/TabBar'
 import { applyTheme, colors, DEFAULT_THEME, THEMES } from './src/ui/theme'
 import { ToastHost } from './src/ui/toast'
@@ -158,8 +159,8 @@ export default function App() {
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return
       autoCheck(useStore.getState().settings.checkUpdates)
-      void syncNow()
-      void refreshLibrary()
+      // Sync (started by the sync runner on coming back) goes first; then refresh episode lists.
+      void syncNow().finally(() => void refreshLibrary())
     })
     // Shows' episode lists change as new episodes air: refresh them now and then.
     const timer = setInterval(() => void refreshLibrary(true), 3 * 3600_000)
@@ -201,6 +202,7 @@ export default function App() {
           </NavigationContainer>
         </Shell>
       )}
+      {loaded && <SyncBar />}
       {loaded && <UpdatePrompt />}
       {loaded && <Alerts />}
       <TrailerHost />
