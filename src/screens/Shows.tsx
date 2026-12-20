@@ -20,7 +20,7 @@ import { PressableScale } from '../ui/motion'
 import { colors, display } from '../ui/theme'
 import { EpisodeCard } from './Season'
 
-// Shows: the shows pinned to your Watchlist (the ones you're watching), the Episode Queue with each
+// Shows: your Watchlist row and the Episode Queue (the shows with episodes left to watch), with each
 // one's next episodes, what airs this week and new seasons on the way. (Watch Later is in Library.)
 
 interface Row {
@@ -65,11 +65,10 @@ export default function Shows() {
         return { item, show, p: showProgress(show, item, idx.episodes.get(item.id)), last: idx.last.get(item.id) ?? item.statusAt }
       })
       .filter((r) => r.p.next && inCaughtUp(r.item, r.show, r.p))
-    return {
-      pinned: rows,
-      queue: [...rows.filter((r) => !r.p || r.p.next), ...returning].sort((a, b) => b.last - a.last),
-      seasons
-    }
+    const queue = [...rows.filter((r) => !r.p || r.p.next), ...returning].sort((a, b) => b.last - a.last)
+    // The pinned Watchlist row shows the same shows as the queue: caught-up shows leave it (they're
+    // under Library → Caught Up) and come back when a new episode airs.
+    return { pinned: queue, queue, seasons }
   }, [items, watches, shows])
 
   const shownKey = items.filter((i) => i.type === 'tv' && i.status !== 'dropped').map((i) => `${i.id}@${shows[i.tmdbId]?.next_episode_to_air?.id ?? ''}`).join()

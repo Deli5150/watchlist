@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.5] - 2026-12-20
+
+Changed
+- The Watchlist row on Shows now lists the same shows as the Episode Queue: shows you're caught up on leave it (they're in Library → Caught Up) and come back when a new episode airs
+
 ## [1.0.4] - 2026-12-20
 
 Changed
