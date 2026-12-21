@@ -110,7 +110,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icons",
       "category": "AudioVideo",
       "synopsis": "Track the shows and movies you watch",
       "description": "Track TV shows and movies: what is next, what is airing, where to watch, and your watch history.",

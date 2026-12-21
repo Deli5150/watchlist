@@ -66,6 +66,11 @@ jobs:
           sudo apt-get install -y xvfb dbus-x11
           flatpak install --user -y --noninteractive --bundle dist/WatchList-*-x86_64.flatpak
           flatpak info --user app.watchlist.tracker
+          # The launcher entry and its icon (Flatpak drops icons over 512px, so check they made it).
+          EXPORTS="$HOME/.local/share/flatpak/exports/share"
+          cat "$EXPORTS/applications/app.watchlist.tracker.desktop"
+          ls "$EXPORTS"/icons/hicolor/*/apps/app.watchlist.tracker.png
+          test -f "$EXPORTS/icons/hicolor/512x512/apps/app.watchlist.tracker.png"
           SHOTS="$HOME/.var/app/app.watchlist.tracker/shots"
           mkdir -p "$SHOTS"
           xvfb-run -a -s '-screen 0 1280x860x24' dbus-run-session -- timeout 120 \

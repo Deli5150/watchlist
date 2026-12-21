@@ -1,6 +1,6 @@
 # WatchList
 
-Track the shows and movies you watch — inspired by the iOS app Showline. For **macOS**, **Windows** and **Android**.
+Track the shows and movies you watch — inspired by the iOS app Showline. For **macOS**, **Windows**, **Linux** and **Android**.
 
 - **Up Next** — the next episode of every show you're watching; mark it watched in one click (with Undo, and an offer to mark earlier episodes too).
 - **Library** — shows in Watchlist, Watch Later, Caught Up and Finished; movies in Watchlist, Watch Later and Watched; your ratings and sorting.
@@ -11,6 +11,25 @@ Track the shows and movies you watch — inspired by the iOS app Showline. For *
 - **Discover and Search** — trending, popular, airing today, in theaters, coming soon, top rated, genres; search shows, movies and people.
 - **Sync with Google** — your library and history in a private Google Drive app folder, merged per item across devices.
 - **In-app updates** from GitHub Releases, backups (JSON) and history export (CSV), 9 themes, 6 wallpapers (or your own picture), 8 languages.
+
+## Install
+
+Download the latest version from [Releases](https://github.com/Deli5150/watchlist/releases/latest): the `.dmg` for macOS, `WatchList-Setup-….exe` for Windows, the `.apk` for Android, or the `.flatpak` for Linux. WatchList updates itself after that.
+
+### Linux (Flatpak)
+
+1. Install Flatpak if your distribution doesn't have it (Fedora, Linux Mint and Pop!_OS do; on Ubuntu or Debian run `sudo apt install flatpak`), see [flatpak.org/setup](https://flatpak.org/setup/).
+2. Add Flathub, where the Electron runtime WatchList needs comes from:
+   ```sh
+   flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+   ```
+3. Download `WatchList-<version>-x86_64.flatpak` from the latest release and install it (it fetches the runtime the first time):
+   ```sh
+   flatpak install --user ~/Downloads/WatchList-*-x86_64.flatpak
+   ```
+4. Open WatchList from your applications menu, or run `flatpak run app.watchlist.tracker`.
+
+To update by hand instead of in the app, install the newer `.flatpak` the same way, adding `--reinstall` (your library is kept). To remove it: `flatpak uninstall app.watchlist.tracker` (add `--delete-data` to remove your library too). If the menu doesn't show WatchList right after installing, log out and back in.
 
 ## Screenshots
 
@@ -59,7 +78,7 @@ npx expo prebuild --platform android && npm run dist:android   # APK (release ke
 npm run release         # GitHub release for package.json's version, notes from CHANGELOG.md
 ```
 
-The Linux Flatpak (`WatchList-<v>-x86_64.flatpak`) is built on GitHub by `.github/workflows/flatpak.yml` when a release is published, and attached to it (repo secrets: the `.env` values). Install it with `flatpak install --user WatchList-<v>-x86_64.flatpak` (Flathub must be added for the Electron runtime).
+The Linux Flatpak (`WatchList-<v>-x86_64.flatpak`) is built on GitHub by `.github/workflows/flatpak.yml` when a release is published, and attached to it (repo secrets: the `.env` values). Install steps: see Install → Linux above.
 
 The version lives only in the root `package.json`. The updater only offers higher versions, so bump it for every release.
 
