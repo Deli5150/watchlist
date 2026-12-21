@@ -1,6 +1,13 @@
 /** What's New, newest first (also in CHANGELOG.md for the GitHub releases). */
 export const CHANGELOG: Array<{ version: string; date: string; items: string[] }> = [
   {
+    version: '1.0.6',
+    date: '2026-12-21',
+    items: [
+      'WatchList for Linux: a Flatpak (WatchList-1.0.6-x86_64.flatpak) that updates itself like the Mac and Windows versions. Install it with: flatpak install --user WatchList-1.0.6-x86_64.flatpak (Flathub needed for the Electron runtime)'
+    ]
+  },
+  {
     version: '1.0.5',
     date: '2026-12-20',
     items: [

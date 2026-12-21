@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.6] - 2026-12-21
+
+New
+- WatchList for Linux: a Flatpak (WatchList-1.0.6-x86_64.flatpak) that updates itself like the Mac and Windows versions. Install it with: flatpak install --user WatchList-1.0.6-x86_64.flatpak (Flathub needed for the Electron runtime)
+
 ## [1.0.5] - 2026-12-20
 
 Changed
