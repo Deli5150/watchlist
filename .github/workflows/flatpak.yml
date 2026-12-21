@@ -1,0 +1,73 @@
+# Builds the Linux Flatpak (WatchList-<version>-x86_64.flatpak) and attaches it to the release.
+# Flatpaks can only be built on Linux, so this runs on GitHub's Ubuntu machines: automatically
+# when `npm run release` publishes a release, or by hand (Actions → Flatpak → Run workflow) with
+# the tag to build, e.g. v1.0.6. Needs the repo secrets EXPO_PUBLIC_TMDB_KEY,
+# WATCHLIST_GOOGLE_CLIENT_ID and WATCHLIST_GOOGLE_CLIENT_SECRET (the same values as .env).
+name: Flatpak
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build and attach to (e.g. v1.0.6); empty = a test build of main, kept under the run's artifacts
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            desktop/package-lock.json
+
+      - name: Install Flatpak tools and runtimes
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder elfutils
+          # Ubuntu 24.04 limits the user namespaces flatpak-builder's sandbox needs.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive flathub \
+            org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 org.electronjs.Electron2.BaseApp//25.08
+
+      - name: Install packages
+        run: |
+          npm ci
+          cd desktop && npm ci
+
+      - name: Build
+        env:
+          EXPO_PUBLIC_TMDB_KEY: ${{ secrets.EXPO_PUBLIC_TMDB_KEY }}
+          WATCHLIST_GOOGLE_CLIENT_ID: ${{ secrets.WATCHLIST_GOOGLE_CLIENT_ID }}
+          WATCHLIST_GOOGLE_CLIENT_SECRET: ${{ secrets.WATCHLIST_GOOGLE_CLIENT_SECRET }}
+        run: |
+          printf 'EXPO_PUBLIC_TMDB_KEY=%s\nWATCHLIST_GOOGLE_CLIENT_ID=%s\nWATCHLIST_GOOGLE_CLIENT_SECRET=%s\n' \
+            "$EXPO_PUBLIC_TMDB_KEY" "$WATCHLIST_GOOGLE_CLIENT_ID" "$WATCHLIST_GOOGLE_CLIENT_SECRET" > .env
+          node scripts/desktop.mjs --linux flatpak
+          ls -la dist/*.flatpak
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak
+          path: dist/*.flatpak
+
+      - name: Attach to the release
+        if: env.TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/WatchList-*-x86_64.flatpak --clobber

@@ -21,6 +21,7 @@ See README.md for features and build commands.
   `watches`, so two devices marking different episodes both survive.
   Near-live (`src/lib/syncRunner.ts`): pushes ~1s after a change, and while in front checks the
   file's Drive `version` every 8s, downloading only when another device changed it.
+- Linux = Flatpak, built only on GitHub Actions (`.github/workflows/flatpak.yml`, on release published).
 - Updater: GitHub Releases of Deli5150/watchlist; asset names must match `desktop/updater.cjs` and
   `src/lib/updater.ts`. Phones use `src/ui/UpdatePrompt.tsx` (Apollo-style sheet).
 - Themes: `colors` in `src/ui/theme.ts` is one mutable object; App re-keys on theme change. Use

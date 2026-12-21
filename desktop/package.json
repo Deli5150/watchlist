@@ -102,6 +102,12 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "flatpak",
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.png",
@@ -122,7 +128,26 @@
       "en",
       "en-US",
       "en-GB"
-    ]
+    ],
+    "flatpak": {
+      "artifactName": "${productName}-${version}-x86_64.${ext}",
+      "runtimeVersion": "25.08",
+      "baseVersion": "25.08",
+      "finishArgs": [
+        "--socket=wayland",
+        "--socket=fallback-x11",
+        "--share=ipc",
+        "--device=dri",
+        "--socket=pulseaudio",
+        "--share=network",
+        "--talk-name=org.freedesktop.Notifications",
+        "--talk-name=org.kde.StatusNotifierWatcher",
+        "--filesystem=xdg-download",
+        "--filesystem=xdg-documents",
+        "--filesystem=xdg-pictures:ro",
+        "--talk-name=org.freedesktop.Flatpak"
+      ]
+    }
   },
   "allowScripts": {
     "electron@45.0.0": true

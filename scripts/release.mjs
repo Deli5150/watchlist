@@ -25,6 +25,7 @@ const names = [
   `WatchList-${version}.apk`,
   `WatchList-${version}.ipa`
 ]
+// The Linux Flatpak is built on GitHub (.github/workflows/flatpak.yml) once the release is published.
 const files = names.map((n) => path.join(dist, n)).filter((f) => fs.existsSync(f))
 const missing = names.filter((n) => !fs.existsSync(path.join(dist, n)))
 if (missing.length) console.warn(`Not attached (not found in dist/): ${missing.join(', ')}`)
@@ -39,4 +40,4 @@ const notesFile = path.join(os.tmpdir(), `watchlist-${version}-notes.md`)
 fs.writeFileSync(notesFile, notes)
 
 execFileSync('gh', ['release', 'create', `v${version}`, '--title', `WatchList ${version}`, '--notes-file', notesFile, ...files], { cwd: root, stdio: 'inherit' })
-console.log(`Published v${version}`)
+console.log(`Published v${version}. GitHub is building the Flatpak and will attach it in a few minutes (Actions → Flatpak).`)

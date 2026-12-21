@@ -59,6 +59,8 @@ npx expo prebuild --platform android && npm run dist:android   # APK (release ke
 npm run release         # GitHub release for package.json's version, notes from CHANGELOG.md
 ```
 
+The Linux Flatpak (`WatchList-<v>-x86_64.flatpak`) is built on GitHub by `.github/workflows/flatpak.yml` when a release is published, and attached to it (repo secrets: the `.env` values). Install it with `flatpak install --user WatchList-<v>-x86_64.flatpak` (Flathub must be added for the Electron runtime).
+
 The version lives only in the root `package.json`. The updater only offers higher versions, so bump it for every release.
 
 ## License
