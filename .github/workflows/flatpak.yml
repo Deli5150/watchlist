@@ -61,10 +61,24 @@ jobs:
           node scripts/desktop.mjs --linux flatpak
           ls -la dist/*.flatpak
 
+      - name: Smoke test (install, open, screenshot)
+        run: |
+          sudo apt-get install -y xvfb dbus-x11
+          flatpak install --user -y --noninteractive --bundle dist/WatchList-*-x86_64.flatpak
+          flatpak info --user app.watchlist.tracker
+          SHOTS="$HOME/.var/app/app.watchlist.tracker/shots"
+          mkdir -p "$SHOTS"
+          xvfb-run -a -s '-screen 0 1280x860x24' dbus-run-session -- timeout 120 \
+            flatpak run --env=WATCHLIST_SHOTS="$SHOTS" --env=WATCHLIST_SHOT_STEPS="home:,search:Search" app.watchlist.tracker || true
+          mkdir -p smoke && cp "$SHOTS"/*.png smoke/
+          ls -la smoke/*.png
+
       - uses: actions/upload-artifact@v4
         with:
           name: flatpak
-          path: dist/*.flatpak
+          path: |
+            dist/*.flatpak
+            smoke/*.png
 
       - name: Attach to the release
         if: env.TAG != ''
