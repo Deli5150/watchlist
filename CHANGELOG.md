@@ -3,17 +3,17 @@
 ## [1.0.8] - 2026-12-21
 
 Fixed
-- Updates: when you press Update, WatchList now installs it in the app instead of sometimes opening the release page in your browser (the Linux download is added to a release a few minutes after it’s published, and the update now waits for it)
+- Behind-the-scenes changes to in-app updates; nothing new on macOS, Windows or Android
 
 ## [1.0.7] - 2026-12-21
 
-Fixed
-- Linux: WatchList’s icon now shows in your applications menu (after updating, log out and back in if it doesn’t appear straight away)
+Changed
+- Behind-the-scenes build changes; nothing new on macOS, Windows or Android
 
 ## [1.0.6] - 2026-12-21
 
-New
-- WatchList for Linux: a Flatpak (WatchList-1.0.6-x86_64.flatpak) that updates itself like the Mac and Windows versions. Install it with: flatpak install --user WatchList-1.0.6-x86_64.flatpak (Flathub needed for the Electron runtime)
+Changed
+- Behind-the-scenes build changes; nothing new on macOS, Windows or Android
 
 ## [1.0.5] - 2026-12-20
 

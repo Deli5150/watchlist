@@ -4,21 +4,21 @@ export const CHANGELOG: Array<{ version: string; date: string; items: string[] }
     version: '1.0.8',
     date: '2026-12-21',
     items: [
-      'Updates: when you press Update, WatchList now installs it in the app instead of sometimes opening the release page in your browser (the Linux download is added to a release a few minutes after it’s published, and the update now waits for it)'
+      'Behind-the-scenes changes to in-app updates; nothing new on macOS, Windows or Android'
     ]
   },
   {
     version: '1.0.7',
     date: '2026-12-21',
     items: [
-      'Linux: WatchList’s icon now shows in your applications menu (after updating, log out and back in if it doesn’t appear straight away)'
+      'Behind-the-scenes build changes; nothing new on macOS, Windows or Android'
     ]
   },
   {
     version: '1.0.6',
     date: '2026-12-21',
     items: [
-      'WatchList for Linux: a Flatpak (WatchList-1.0.6-x86_64.flatpak) that updates itself like the Mac and Windows versions. Install it with: flatpak install --user WatchList-1.0.6-x86_64.flatpak (Flathub needed for the Electron runtime)'
+      'Behind-the-scenes build changes; nothing new on macOS, Windows or Android'
     ]
   },
   {
