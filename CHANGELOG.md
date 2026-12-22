@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.8] - 2026-12-21
+
+Fixed
+- Updates: when you press Update, WatchList now installs it in the app instead of sometimes opening the release page in your browser (the Linux download is added to a release a few minutes after it’s published, and the update now waits for it)
+
 ## [1.0.7] - 2026-12-21
 
 Fixed

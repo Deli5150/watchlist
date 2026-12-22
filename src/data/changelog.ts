@@ -1,6 +1,13 @@
 /** What's New, newest first (also in CHANGELOG.md for the GitHub releases). */
 export const CHANGELOG: Array<{ version: string; date: string; items: string[] }> = [
   {
+    version: '1.0.8',
+    date: '2026-12-21',
+    items: [
+      'Updates: when you press Update, WatchList now installs it in the app instead of sometimes opening the release page in your browser (the Linux download is added to a release a few minutes after it’s published, and the update now waits for it)'
+    ]
+  },
+  {
     version: '1.0.7',
     date: '2026-12-21',
     items: [
