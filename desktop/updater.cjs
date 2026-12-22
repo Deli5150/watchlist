@@ -3,8 +3,6 @@
 //   macOS     the release's -mac.zip, unpacked, swapped in for the running .app, then reopened
 //   Windows   the release's Setup .exe, run silently into the same folder; it reopens WatchList
 //   AppImage  the new AppImage swapped in for the running file, then started
-//   Flatpak   the release's .flatpak bundle installed by the host's `flatpak` (through flatpak-spawn,
-//             allowed by --talk-name=org.freedesktop.Flatpak), into the installation it runs from
 // The running copy is moved aside rather than overwritten, and cleaned up on the next launch.
 const { app, shell } = require('electron')
 const { spawn, execFile } = require('node:child_process')
@@ -25,8 +23,7 @@ const CHECK_EVERY_MS = 6 * 60 * 60_000
 const PATTERNS = {
   'mac-app': /^WatchList-[\d.]+-mac\.zip$/,
   'win-nsis': /^WatchList-Setup-[\d.]+\.exe$/,
-  appimage: /^WatchList-[\d.]+-x86_64\.AppImage$/,
-  flatpak: /^WatchList-[\d.]+-x86_64\.flatpak$/
+  appimage: /^WatchList-[\d.]+-x86_64\.AppImage$/
 }
 
 const macBundle = () => path.resolve(process.execPath, '../../..')
@@ -35,7 +32,6 @@ function installKind() {
   if (!app.isPackaged) return 'none'
   if (process.platform === 'darwin') return macBundle().endsWith('.app') ? 'mac-app' : 'none'
   if (process.platform === 'win32') return 'win-nsis'
-  if (process.platform === 'linux' && process.env.FLATPAK_ID) return 'flatpak'
   if (process.platform === 'linux' && process.env.APPIMAGE) return 'appimage'
   return 'none'
 }
@@ -80,15 +76,6 @@ async function checkForUpdates(quiet = false) {
     }
     const pattern = PATTERNS[kind]
     const file = pattern && (r.assets || []).find((a) => pattern.test(a.name))
-    // Some downloads (the Linux Flatpak) are built on GitHub after the release is published and
-    // attached a few minutes later: until this copy's file is there, don't offer the update yet
-    // (offering it would only open the release page). Look again in a few minutes.
-    const age = Date.now() - Date.parse(r.published_at || r.created_at || 0)
-    if (pattern && !file && age < 3 * 60 * 60_000) {
-      release = null
-      setTimeout(() => auto && checkForUpdates(true), 5 * 60_000)
-      return set({ state: 'latest', version: undefined, lastCheck: Date.now() })
-    }
     release = {
       version: v,
       notes: (r.body || '').trim(),
@@ -103,8 +90,6 @@ async function checkForUpdates(quiet = false) {
 }
 
 async function downloadUpdate() {
-  // Offered before this copy's file was attached: check again, it may be there now.
-  if (release && !release.asset && PATTERNS[kind]) await checkForUpdates(true)
   if (!release?.asset) {
     if (release) void shell.openExternal(release.page)
     return
@@ -187,14 +172,6 @@ async function installUpdate() {
       const env = { ...process.env }
       for (const k of ['APPIMAGE', 'APPDIR', 'OWD', 'ARGV0', 'CHROME_DESKTOP']) delete env[k]
       afterQuit(`exec ${quote(target)}`, env)
-    } else if (kind === 'flatpak') {
-      // Installed per user (~/.local/share/flatpak) or for everyone (/var/lib/flatpak, which asks
-      // for the password): update the same one. The download sits in ~/.var/app/<id>, which the host
-      // sees at the same path. Then a host process restarts WatchList once this one has quit.
-      const info = fs.readFileSync('/.flatpak-info', 'utf8')
-      const where = /^app-path=\/var\/lib\/flatpak\//m.test(info) ? '--system' : '--user'
-      await run('flatpak-spawn', ['--host', 'flatpak', 'install', where, '-y', '--noninteractive', '--reinstall', '--bundle', downloaded], { maxBuffer: 16 * 1024 * 1024 })
-      spawn('flatpak-spawn', ['--host', '/bin/sh', '-c', `sleep 2; exec flatpak run ${quote(process.env.FLATPAK_ID)}`], { detached: true, stdio: 'ignore' }).unref()
     } else {
       throw new Error("this copy of WatchList can't update itself")
     }
