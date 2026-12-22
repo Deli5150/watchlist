@@ -80,6 +80,15 @@ async function checkForUpdates(quiet = false) {
     }
     const pattern = PATTERNS[kind]
     const file = pattern && (r.assets || []).find((a) => pattern.test(a.name))
+    // Some downloads (the Linux Flatpak) are built on GitHub after the release is published and
+    // attached a few minutes later: until this copy's file is there, don't offer the update yet
+    // (offering it would only open the release page). Look again in a few minutes.
+    const age = Date.now() - Date.parse(r.published_at || r.created_at || 0)
+    if (pattern && !file && age < 3 * 60 * 60_000) {
+      release = null
+      setTimeout(() => auto && checkForUpdates(true), 5 * 60_000)
+      return set({ state: 'latest', version: undefined, lastCheck: Date.now() })
+    }
     release = {
       version: v,
       notes: (r.body || '').trim(),
@@ -94,6 +103,8 @@ async function checkForUpdates(quiet = false) {
 }
 
 async function downloadUpdate() {
+  // Offered before this copy's file was attached: check again, it may be there now.
+  if (release && !release.asset && PATTERNS[kind]) await checkForUpdates(true)
   if (!release?.asset) {
     if (release) void shell.openExternal(release.page)
     return
