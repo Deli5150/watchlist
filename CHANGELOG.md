@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.7] - 2026-12-21
+
+Fixed
+- Linux: WatchList’s icon now shows in your applications menu (after updating, log out and back in if it doesn’t appear straight away)
+
 ## [1.0.6] - 2026-12-21
 
 New

@@ -1,6 +1,13 @@
 /** What's New, newest first (also in CHANGELOG.md for the GitHub releases). */
 export const CHANGELOG: Array<{ version: string; date: string; items: string[] }> = [
   {
+    version: '1.0.7',
+    date: '2026-12-21',
+    items: [
+      'Linux: WatchList’s icon now shows in your applications menu (after updating, log out and back in if it doesn’t appear straight away)'
+    ]
+  },
+  {
     version: '1.0.6',
     date: '2026-12-21',
     items: [
