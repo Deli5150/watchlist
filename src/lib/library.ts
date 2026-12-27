@@ -15,19 +15,39 @@ import type { LibraryItem, MediaType, Status, Watch } from './types'
 export const useShows = create<Record<number, ShowBasics>>(() => ({}))
 
 const loading = new Map<number, Promise<ShowBasics | null>>()
+/** Background refreshes wait for this (the first sync when the app opens), so they don't slow it. */
+let quietUntil: Promise<unknown> = Promise.resolve()
+export function holdRefreshes(until: Promise<unknown>): void {
+  quietUntil = until.catch(() => null)
+}
 
+function publish(id: number, show: ShowBasics): void {
+  useShows.setState({ [id]: show })
+  tidyShow(show)
+  // Then the latest and next episodes' dates on your calendar (airdates.ts), when TVmaze answers.
+  void localizeShow(show).then((local) => {
+    if (local !== show && useShows.getState()[id] === show) useShows.setState({ [id]: local })
+  })
+}
+
+/**
+ * Loads a show's basics. Any saved copy shows at once, however old, so progress appears the moment
+ * the app opens; an old copy is then refreshed from TMDB in the background.
+ */
 export function ensureShow(id: number, force = false): Promise<ShowBasics | null> {
   if (!force && useShows.getState()[id]) return Promise.resolve(useShows.getState()[id])
   let job = loading.get(id)
   if (!job) {
-    job = showBasics(id, force ? 0 : undefined)
+    job = showBasics(id, force ? 0 : Infinity)
       .then((show) => {
-        useShows.setState({ [id]: show })
-        tidyShow(show)
-        // Then the latest and next episodes' dates on your calendar (airdates.ts), when TVmaze answers.
-        void localizeShow(show).then((local) => {
-          if (local !== show && useShows.getState()[id] === show) useShows.setState({ [id]: local })
-        })
+        publish(id, show)
+        if (!force)
+          void quietUntil
+            .then(() => showBasics(id))
+            .then((fresh) => {
+              if (fresh !== show) publish(id, fresh)
+            })
+            .catch(() => null)
         return show
       })
       .catch(() => useShows.getState()[id] ?? null)
@@ -76,6 +96,8 @@ export async function refreshLibrary(force = false): Promise<void> {
   const ids = useStore
     .getState()
     .items.filter((i) => i.type === 'tv' && i.status !== 'dropped')
+    // The shows you're watching first: they're the ones on the Shows screen.
+    .sort((a, b) => Number(b.status === 'watching') - Number(a.status === 'watching'))
     .map((i) => i.tmdbId)
   let next = 0
   const worker = async () => {

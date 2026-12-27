@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.9] - 2026-12-27
+
+Changed
+- Shows opens with your progress right away: saved show details are used at once and refreshed in the background, sync with your other devices goes first, and shows you’re caught up on no longer flash into the Watchlist row while loading
+
 ## [1.0.8] - 2026-12-21
 
 Changed

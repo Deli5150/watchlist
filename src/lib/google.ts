@@ -60,6 +60,8 @@ export async function googleSignOut(): Promise<void> {
   await GoogleSignin.signOut().catch(() => null)
 }
 
+let silent: Promise<boolean> | null = null
+
 /** Fetch as the signed-in user. Throws SignedOutError when the sign-in is gone. */
 export const googleFetch: AuthFetch = async (url, init = {}) => {
   if (desktop) {
@@ -70,8 +72,12 @@ export const googleFetch: AuthFetch = async (url, init = {}) => {
   const { GoogleSignin } = await native()
   for (let attempt = 0; ; attempt++) {
     if (!GoogleSignin.getCurrentUser()) {
-      const silent = await GoogleSignin.signInSilently().catch(() => null)
-      if (!silent || silent.type !== 'success') throw new SignedOutError('Not signed in to Google')
+      // One silent sign-in shared by requests sent together (sync asks for two things at once).
+      silent ??= GoogleSignin.signInSilently()
+        .then((r) => r.type === 'success')
+        .catch(() => false)
+        .finally(() => (silent = null))
+      if (!(await silent)) throw new SignedOutError('Not signed in to Google')
     }
     const { accessToken } = await GoogleSignin.getTokens()
     const res = await fetch(url, { ...init, headers: { ...init.headers, Authorization: `Bearer ${accessToken}` } })

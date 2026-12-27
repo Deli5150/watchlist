@@ -1,6 +1,13 @@
 /** What's New, newest first (also in CHANGELOG.md for the GitHub releases). */
 export const CHANGELOG: Array<{ version: string; date: string; items: string[] }> = [
   {
+    version: '1.0.9',
+    date: '2026-12-27',
+    items: [
+      'Shows opens with your progress right away: saved show details are used at once and refreshed in the background, sync with your other devices goes first, and shows you’re caught up on no longer flash into the Watchlist row while loading'
+    ]
+  },
+  {
     version: '1.0.8',
     date: '2026-12-21',
     items: [

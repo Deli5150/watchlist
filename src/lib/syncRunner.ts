@@ -106,9 +106,9 @@ const inFront = (): boolean => {
   return AppState.currentState === 'active'
 }
 
-/** Starts syncing in the background (call once the store has loaded). */
-export function startSync(): void {
-  if (started) return
+/** Starts syncing in the background (call once the store has loaded). Resolves after the first sync. */
+export function startSync(): Promise<void> {
+  if (started) return Promise.resolve()
   started = true
   onLocalChange(() => {
     dirty = true
@@ -131,7 +131,7 @@ export function startSync(): void {
     window.addEventListener('online', () => void syncNow())
     window.addEventListener('pagehide', flush)
   }
-  void syncNow()
+  return syncNow()
 }
 
 export async function turnOnSync(): Promise<void> {

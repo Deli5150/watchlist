@@ -11,7 +11,8 @@ See README.md for features and build commands.
   directly (no Expo Router). Tabs are a `useTab` store; the root stack holds detail screens.
 - Data: TMDB only (`src/lib/tmdb.ts`), key `EXPO_PUBLIC_TMDB_KEY` (v3 key or v4 token). Responses
   are cached in memory and on disk (`desktop` cache files via `cache:*` IPC, AsyncStorage on phones),
-  stale copies used offline. "Where to watch" = TMDB watch/providers (JustWatch; credit it).
+  stale copies used offline. Library shows (`ensureShow`) use any saved copy at once and refresh it in
+  the background after the first sync, so the Shows screen is right the moment the app opens. "Where to watch" = TMDB watch/providers (JustWatch; credit it).
 - Your data is one JSON document (`src/lib/store.ts`): `items` (library, id `tv:<id>`/`movie:<id>`)
   and `watches` (one per watched episode `tv:<id>:<s>:<e>` or movie `movie:<id>`), plus settings.
 - Progress is computed, never stored (`src/lib/progress.ts`, tested): aired = up to TMDB's

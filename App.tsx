@@ -7,7 +7,7 @@ import { ActivityIndicator, Animated, AppState, Easing, Platform, View } from 'r
 import { Freeze } from 'react-freeze'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useTab, useWide, type TabKey } from './src/lib/layout'
-import { refreshLibrary, useShows } from './src/lib/library'
+import { holdRefreshes, refreshLibrary, useShows } from './src/lib/library'
 import { desktop } from './src/lib/storage'
 import { useStore } from './src/lib/store'
 import { startSync, syncNow } from './src/lib/syncRunner'
@@ -151,9 +151,13 @@ export default function App() {
     startAppIcon()
   }, [])
 
+  // Sync as soon as your saved data is in (not waiting for fonts); TMDB refreshes wait for it.
+  useEffect(() => {
+    if (storeLoaded) holdRefreshes(startSync())
+  }, [storeLoaded])
+
   useEffect(() => {
     if (!loaded) return
-    startSync()
     desktop?.updater.setAuto(checkUpdates)
     autoCheck(checkUpdates)
     const sub = AppState.addEventListener('change', (s) => {

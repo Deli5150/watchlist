@@ -42,7 +42,7 @@ export default function Shows() {
     void refreshLibrary()
   }, [items.length])
 
-  const { pinned, queue, seasons } = useMemo(() => {
+  const { pinned, queue, seasons, pending } = useMemo(() => {
     const idx = watchIndex(watches)
     const rows: Row[] = items
       .filter((i) => i.type === 'tv' && i.status === 'watching')
@@ -65,10 +65,11 @@ export default function Shows() {
         return { item, show, p: showProgress(show, item, idx.episodes.get(item.id)), last: idx.last.get(item.id) ?? item.statusAt }
       })
       .filter((r) => r.p.next && inCaughtUp(r.item, r.show, r.p))
-    const queue = [...rows.filter((r) => !r.p || r.p.next), ...returning].sort((a, b) => b.last - a.last)
+    // A show joins only once its progress is known, so a caught-up one never flashes in while loading.
+    const queue = [...rows.filter((r) => r.p?.next), ...returning].sort((a, b) => b.last - a.last)
     // The pinned Watchlist row shows the same shows as the queue: caught-up shows leave it (they're
     // under Library → Caught Up) and come back when a new episode airs.
-    return { pinned: queue, queue, seasons }
+    return { pinned: queue, queue, seasons, pending: rows.some((r) => !r.p) }
   }, [items, watches, shows])
 
   const shownKey = items.filter((i) => i.type === 'tv' && i.status !== 'dropped').map((i) => `${i.id}@${shows[i.tmdbId]?.next_episode_to_air?.id ?? ''}`).join()
@@ -103,7 +104,7 @@ export default function Shows() {
       )}
       {(week.data?.length ?? 0) > 0 && <WeekStrip list={week.data!} />}
       {seasons.length > 0 && <UpcomingSeasons list={seasons} />}
-      {items.length > 0 && !queue.length && <Text style={{ color: colors.dim, fontSize: 15, lineHeight: 22 }}>You’re all caught up. Find something new in Discover.</Text>}
+      {items.length > 0 && !queue.length && !pending && <Text style={{ color: colors.dim, fontSize: 15, lineHeight: 22 }}>You’re all caught up. Find something new in Discover.</Text>}
     </Page>
   )
 }
