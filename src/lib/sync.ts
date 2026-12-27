@@ -89,6 +89,8 @@ export function merge(local: Synced, meta: SyncMeta, remote: SyncDoc, now = Date
   const mine = entriesOf(local)
   const keys = new Set([...Object.keys(mine), ...Object.keys(remote.entries), ...Object.keys(meta.removed), ...Object.keys(remote.removed)])
   const entries: Record<string, SyncEntry> = {}
+  /** Each kept entry's value on this device after the merge. */
+  const values: Record<string, unknown> = {}
   const removed: Record<string, number> = {}
   const cutoff = now - TOMBSTONE_DAYS * 86_400_000
   for (const k of keys) {
@@ -101,8 +103,9 @@ export function merge(local: Synced, meta: SyncMeta, remote: SyncDoc, now = Date
       continue
     }
     if (liveAt < 0) continue
-    // Ties go to this device's copy.
-    entries[k] = localAt >= remoteAt ? { at: localAt, value: mine[k] } : remote.entries[k]
+    // Ties go to this device's copy; the cloud keeps its own (the same entry), so nothing re-uploads.
+    entries[k] = localAt > remoteAt ? { at: localAt, value: mine[k] } : remote.entries[k]
+    values[k] = localAt >= remoteAt ? mine[k] : remote.entries[k].value
   }
 
   // Rebuild the collections, keeping this device's order and adding new items at the end.
@@ -113,30 +116,38 @@ export function merge(local: Synced, meta: SyncMeta, remote: SyncDoc, now = Date
     const kept = new Set<string>()
     for (const item of local[c] as Array<{ id: string }>) {
       const k = `${c}:${item.id}`
-      const e = entries[k]
-      if (e) {
-        list.push(e.value as { id: string })
+      if (k in values) {
+        list.push(values[k] as { id: string })
         kept.add(k)
       }
     }
-    for (const [k, e] of Object.entries(entries)) {
-      if (k.startsWith(`${c}:`) && !kept.has(k)) list.push(e.value as { id: string })
+    for (const k of Object.keys(values)) {
+      if (k.startsWith(`${c}:`) && !kept.has(k)) list.push(values[k] as { id: string })
     }
-    if (!same(list, local[c])) changedLocal = true
+    // Entries are only replaced when they changed, so comparing references is enough (and fast).
+    const before = local[c] as Array<{ id: string }>
+    if (list.length !== before.length || list.some((x, i) => x !== before[i])) changedLocal = true
     ;(data as Record<string, unknown>)[c] = list
   }
   for (const s of SYNCED_SETTINGS) {
-    const e = entries[`settings:${s}`]
-    if (e && !same(e.value, local.settings[s])) {
-      ;(data.settings as unknown as Record<string, unknown>)[s] = e.value
+    const k = `settings:${s}`
+    if (k in values && !same(values[k], local.settings[s])) {
+      ;(data.settings as unknown as Record<string, unknown>)[s] = values[k]
       changedLocal = true
     }
   }
 
   const doc: SyncDoc = { version: 1, updatedAt: now, entries, removed }
-  const changedRemote = !same(entries, remote.entries) || !same(removed, remote.removed)
+  const changedRemote = differs(entries, remote.entries, (a, b) => a === b) || differs(removed, remote.removed, (a, b) => a === b)
   const newMeta: SyncMeta = { ...meta, at: Object.fromEntries(Object.entries(entries).map(([k, e]) => [k, e.at])), removed, lastSync: now, error: undefined }
   return { data, meta: newMeta, doc, changedLocal, changedRemote }
+}
+
+/** Whether two records differ in their keys or in any value (`eq` compares one key's two values). */
+function differs<T>(a: Record<string, T>, b: Record<string, T>, eq: (x: T, y: T) => boolean): boolean {
+  const keys = Object.keys(a)
+  if (keys.length !== Object.keys(b).length) return true
+  return keys.some((k) => !(k in b) || !eq(a[k], b[k]))
 }
 
 /** What the Settings → Sync screen shows. */

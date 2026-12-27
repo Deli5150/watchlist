@@ -8,6 +8,7 @@ import { Freeze } from 'react-freeze'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useTab, useWide, type TabKey } from './src/lib/layout'
 import { holdRefreshes, refreshLibrary, useShows } from './src/lib/library'
+import { warmGoogle } from './src/lib/google'
 import { desktop } from './src/lib/storage'
 import { useStore } from './src/lib/store'
 import { startSync, syncNow } from './src/lib/syncRunner'
@@ -146,6 +147,7 @@ export default function App() {
   }, [themeId])
 
   useEffect(() => {
+    warmGoogle()
     void useStore.getState().hydrate()
     startUpdater()
     startAppIcon()

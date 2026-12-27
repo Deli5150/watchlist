@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.10] - 2026-12-27
+
+Changed
+- Faster sync when you open the app: the sync file downloads compressed (about 8× smaller), changes from your other devices show before anything uploads, and Google sign-in gets ready while the app opens
+
 ## [1.0.9] - 2026-12-27
 
 Changed

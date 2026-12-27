@@ -71,7 +71,6 @@ async function syncOnce(): Promise<void> {
     const remote = await drive.download()
     const s = useStore.getState()
     const result = merge({ items: s.items, watches: s.watches, settings: s.settings }, s.sync, remote)
-    if (result.changedRemote) await drive.upload(result.doc)
     const latest = useStore.getState()
     // Changed here meanwhile: merge again rather than overwrite that change.
     if (latest.sync.at !== s.sync.at || latest.sync.removed !== s.sync.removed) {
@@ -79,11 +78,18 @@ async function syncOnce(): Promise<void> {
       full = true
       return
     }
-    dirty = false
+    // Show the other devices' changes first, then send this device's. If the upload fails, the
+    // timestamps kept here still say which entries are newer, so the next sync sends them.
     applySynced({
       ...(result.changedLocal ? result.data : {}),
       sync: { ...result.meta, enabled: latest.sync.enabled, email: latest.sync.email, fileId: drive.id ?? undefined }
     })
+    useSyncPulling.setState(false) // what's new is on screen; the upload goes on quietly
+    const applied = useStore.getState().sync
+    if (result.changedRemote) await drive.upload(result.doc)
+    // A change made here during the upload still needs sending.
+    const now = useStore.getState().sync
+    if (now.at === applied.at && now.removed === applied.removed) dirty = false
   } catch (e) {
     const signedOut = e instanceof SignedOutError
     applySynced({ sync: { ...useStore.getState().sync, error: signedOut ? 'Signed out of Google. Turn Sync on again to reconnect.' : (e as Error).message } })

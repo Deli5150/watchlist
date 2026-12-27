@@ -62,6 +62,24 @@ export async function googleSignOut(): Promise<void> {
 
 let silent: Promise<boolean> | null = null
 
+/**
+ * Phones: gets Google's sign-in ready while the app is still opening, so the first sync's requests
+ * go straight out. Does nothing for someone who never signed in.
+ */
+export function warmGoogle(): void {
+  if (desktop || Platform.OS === 'web') return
+  void native()
+    .then(({ GoogleSignin }) => {
+      if (GoogleSignin.getCurrentUser() || !GoogleSignin.hasPreviousSignIn()) return
+      silent ??= GoogleSignin.signInSilently()
+        .then((r) => r.type === 'success')
+        .catch(() => false)
+        .finally(() => (silent = null))
+      return silent.then((ok) => (ok ? GoogleSignin.getTokens() : null))
+    })
+    .catch(() => null)
+}
+
 /** Fetch as the signed-in user. Throws SignedOutError when the sign-in is gone. */
 export const googleFetch: AuthFetch = async (url, init = {}) => {
   if (desktop) {

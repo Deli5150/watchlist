@@ -22,7 +22,12 @@ async function driveError(res: { status: number; text: string }, what: string): 
   return new Error(`Google Drive ${what} failed (HTTP ${res.status}${e?.message ? `: ${e.message}` : ''})`)
 }
 
-export function driveFile(authFetch: AuthFetch) {
+// Google compresses its answers (the sync file shrinks about 8×) when the app's name says it takes
+// gzip; the phone and desktop network stacks ask for gzip and unpack it themselves.
+const GZIP = { 'User-Agent': 'WatchList (gzip)' }
+
+export function driveFile(rawFetch: AuthFetch) {
+  const authFetch: AuthFetch = (url, init = {}) => rawFetch(url, { ...init, headers: { ...GZIP, ...init.headers } })
   let fileId: string | null = null
   /** Drive's version number of the file as we last downloaded or uploaded it. */
   let known: string | null = null

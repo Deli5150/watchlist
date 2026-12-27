@@ -1,6 +1,13 @@
 /** What's New, newest first (also in CHANGELOG.md for the GitHub releases). */
 export const CHANGELOG: Array<{ version: string; date: string; items: string[] }> = [
   {
+    version: '1.0.10',
+    date: '2026-12-27',
+    items: [
+      'Faster sync when you open the app: the sync file downloads compressed (about 8× smaller), changes from your other devices show before anything uploads, and Google sign-in gets ready while the app opens'
+    ]
+  },
+  {
     version: '1.0.9',
     date: '2026-12-27',
     items: [
