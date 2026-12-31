@@ -1,6 +1,13 @@
 /** What's New, newest first (also in CHANGELOG.md for the GitHub releases). */
 export const CHANGELOG: Array<{ version: string; date: string; items: string[] }> = [
   {
+    version: '1.0.11',
+    date: '2026-12-31',
+    items: [
+      'Opening a show in the Episode Queue shows its episodes at once: the queue’s episode lists now load ahead of time'
+    ]
+  },
+  {
     version: '1.0.10',
     date: '2026-12-27',
     items: [

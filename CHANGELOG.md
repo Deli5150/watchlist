@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.11] - 2026-12-31
+
+Changed
+- Opening a show in the Episode Queue shows its episodes at once: the queue’s episode lists now load ahead of time
+
 ## [1.0.10] - 2026-12-27
 
 Changed

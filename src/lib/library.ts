@@ -20,6 +20,8 @@ let quietUntil: Promise<unknown> = Promise.resolve()
 export function holdRefreshes(until: Promise<unknown>): void {
   quietUntil = until.catch(() => null)
 }
+/** Resolves once the first sync after opening is done (TMDB refreshes wait for it). */
+export const afterFirstSync = (): Promise<unknown> => quietUntil
 
 function publish(id: number, show: ShowBasics): void {
   useShows.setState({ [id]: show })

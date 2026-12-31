@@ -6,10 +6,10 @@ import { useShallow } from 'zustand/react/shallow'
 import { addDays, today, toDate } from '../lib/dates'
 import { useAsync, useLocalSeasons } from '../lib/hooks'
 import { useTab, useWide } from '../lib/layout'
-import { refreshLibrary, useShows } from '../lib/library'
+import { afterFirstSync, refreshLibrary, useShows } from '../lib/library'
 import { daysUntil, epKey, inCaughtUp, showProgress, watchIndex, type Progress } from '../lib/progress'
 import { useStore } from '../lib/store'
-import { img, seasons as fetchSeasons, type ShowBasics } from '../lib/tmdb'
+import { img, peekSeasons, seasons as fetchSeasons, type SeasonDetails, type ShowBasics } from '../lib/tmdb'
 import type { LibraryItem } from '../lib/types'
 import { upcomingEpisodes, type UpcomingEpisode } from '../lib/upcoming'
 import { useRootNav } from '../nav'
@@ -71,6 +71,10 @@ export default function Shows() {
     // under Library → Caught Up) and come back when a new episode airs.
     return { pinned: queue, queue, seasons, pending: rows.some((r) => !r.p) }
   }, [items, watches, shows])
+
+  // Each queue show's upcoming seasons, loaded ahead so opening a row is instant.
+  const preloadKey = queue.map((r) => `${r.item.id}:${queueSeasons(r).join('.')}`).join()
+  useEffect(() => preloadQueue(queue), [preloadKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const shownKey = items.filter((i) => i.type === 'tv' && i.status !== 'dropped').map((i) => `${i.id}@${shows[i.tmdbId]?.next_episode_to_air?.id ?? ''}`).join()
   // TMDB's dates first, then the same on your calendar once TVmaze answers (airdates.ts).
@@ -144,14 +148,55 @@ const PinTile = memo(function PinTile({ row }: { row: Row }) {
 })
 
 /** A show in the Episode Queue; opens to its next few episodes (closing the one open before). */
+/** The seasons a queue row shows when open: the next episode's season and the later ones. */
+function queueSeasons({ item, show, p }: Row): number[] {
+  const n = p?.next
+  if (!show || !n) return []
+  return show.seasons.filter((x) => x.season_number >= n.season && x.season_number > 0 && !item.skippedSeasons.includes(x.season_number)).map((x) => x.season_number)
+}
+
+/**
+ * A queue row's seasons: drawn at once from memory when they're there (Shows loads them ahead, see
+ * `preloadQueue`), else from the saved copy, then refreshed from TMDB if that copy is old.
+ */
+function useQueueSeasons(tmdbId: number, key: string): SeasonDetails[] | undefined {
+  const numbers = useMemo(() => (key ? key.split(',').map(Number) : []), [key])
+  const now = useMemo(() => (numbers.length ? peekSeasons(tmdbId, numbers) : undefined), [tmdbId, numbers])
+  const [loaded, setLoaded] = useState<{ key: string; data: SeasonDetails[] }>()
+  useEffect(() => {
+    if (!numbers.length) return
+    let live = true
+    const set = (data: SeasonDetails[]) => live && setLoaded((old) => (old?.key === key && old.data === data ? old : { key, data }))
+    void fetchSeasons(tmdbId, numbers, Infinity)
+      .then(set)
+      .then(() => fetchSeasons(tmdbId, numbers))
+      .then(set)
+      .catch(() => null)
+    return () => {
+      live = false
+    }
+  }, [tmdbId, key, numbers])
+  return loaded?.key === key ? loaded.data : now
+}
+
+/** Loads the queue's episode lists ahead, so opening a row shows its episodes at once. */
+function preloadQueue(rows: Row[]): void {
+  const jobs = rows.map((r) => ({ id: r.item.tmdbId, numbers: queueSeasons(r) })).filter((j) => j.numbers.length)
+  // Saved copies straight away (no network unless there's none); fresh ones once the first sync is done.
+  for (const j of jobs) void fetchSeasons(j.id, j.numbers, Infinity).catch(() => null)
+  void afterFirstSync().then(async () => {
+    for (const j of jobs) await fetchSeasons(j.id, j.numbers).catch(() => null)
+  })
+}
+
 const QueueRow = memo(function QueueRow({ row, open, onOpen }: { row: Row; open: boolean; onOpen: (id: string | null) => void }) {
   const nav = useRootNav()
   const { item, show, p } = row
   const n = p?.next
   // When open: every episode from the next one on (the rest of this season and the later ones).
-  const numbers = open && show && n ? show.seasons.filter((x) => x.season_number >= n.season && x.season_number > 0 && !item.skippedSeasons.includes(x.season_number)).map((x) => x.season_number) : []
-  const res = useAsync(() => (numbers.length ? fetchSeasons(item.tmdbId, numbers) : Promise.resolve([])), [item.tmdbId, numbers.join()])
-  const list = useLocalSeasons(item.tmdbId, res.data)
+  const key = open ? queueSeasons(row).join() : ''
+  const data = useQueueSeasons(item.tmdbId, key)
+  const list = useLocalSeasons(item.tmdbId, data)
   const watched = useStore((s) => watchIndex(s.watches).episodes.get(item.id))
   const nextEps = (list ?? []).flatMap((x) => x.episodes).filter((e) => n && (e.season_number > n.season || e.episode_number >= n.episode))
   return (
@@ -168,8 +213,8 @@ const QueueRow = memo(function QueueRow({ row, open, onOpen }: { row: Row; open:
       </Pressable>
       {open && show && (
         <View style={{ paddingHorizontal: 10, paddingBottom: 10 }}>
-          {!res.data && <ActivityIndicator color={colors.accentHi} style={{ marginVertical: 16 }} />}
-          {res.data && (
+          {!data && <ActivityIndicator color={colors.accentHi} style={{ marginVertical: 16 }} />}
+          {data && (
             <ScrollView nestedScrollEnabled style={{ maxHeight: 360 }} contentContainerStyle={{ paddingRight: 4 }}>
               {nextEps.map((e, i) => (
                 <View key={e.id}>

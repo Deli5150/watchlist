@@ -55,11 +55,19 @@ async function request<T>(path: string, params: Record<string, string | number |
 /** A GET from TMDB, cached for `ttl` ms (in the current language). */
 export function tmdb<T>(path: string, params: Record<string, string | number | undefined> = {}, ttl = 12 * HOUR): Promise<T> {
   const all = { language, ...params }
-  const key = `${path}?${Object.entries(all)
+  return cached(keyOf(path, params), ttl, () => request<T>(path, all), (e) => e instanceof TmdbError && e.message === 'Not found on TMDB')
+}
+
+function keyOf(path: string, params: Record<string, string | number | undefined>): string {
+  return `${path}?${Object.entries({ language, ...params })
     .map(([k, v]) => `${k}=${v ?? ''}`)
     .sort()
     .join('&')}`
-  return cached(key, ttl, () => request<T>(path, all), (e) => e instanceof TmdbError && e.message === 'Not found on TMDB')
+}
+
+/** A TMDB answer already in memory (however old), without waiting: for drawing at once. */
+function peek<T>(path: string, params: Record<string, string | number | undefined> = {}): T | undefined {
+  return (memory.get(keyOf(path, params)) as Cached<T> | undefined)?.data
 }
 
 /**
@@ -380,15 +388,24 @@ export function logoOf(images: { logos: Logo[] } | undefined): Logo | undefined 
 export const season = (tvId: number, n: number, ttl = 12 * HOUR) => tmdb<SeasonDetails>(`/tv/${tvId}/season/${n}`, {}, ttl)
 
 /** Several seasons in as few requests as possible (TMDB appends up to 20 per request). */
-export async function seasons(tvId: number, numbers: number[]): Promise<SeasonDetails[]> {
+const seasonsParams = (chunk: number[]) => ({ append_to_response: chunk.map((n) => `season/${n}`).join(',') })
+const chunks = (numbers: number[]): number[][] => Array.from({ length: Math.ceil(numbers.length / 20) }, (_, i) => numbers.slice(i * 20, i * 20 + 20))
+const pick = (res: Record<string, unknown>, chunk: number[]): SeasonDetails[] => chunk.map((n) => res[`season/${n}`] as SeasonDetails | undefined).filter((s): s is SeasonDetails => Boolean(s))
+
+/** Several seasons of a show (up to 20 per request). `ttl` = Infinity takes any saved copy. */
+export async function seasons(tvId: number, numbers: number[], ttl?: number): Promise<SeasonDetails[]> {
   const out: SeasonDetails[] = []
-  for (let i = 0; i < numbers.length; i += 20) {
-    const chunk = numbers.slice(i, i + 20)
-    const res = await tmdb<Record<string, unknown>>(`/tv/${tvId}`, { append_to_response: chunk.map((n) => `season/${n}`).join(',') })
-    for (const n of chunk) {
-      const s = res[`season/${n}`] as SeasonDetails | undefined
-      if (s) out.push(s)
-    }
+  for (const chunk of chunks(numbers)) out.push(...pick(await tmdb<Record<string, unknown>>(`/tv/${tvId}`, seasonsParams(chunk), ttl), chunk))
+  return out
+}
+
+/** Those seasons if they're all in memory already (however old), else undefined. */
+export function peekSeasons(tvId: number, numbers: number[]): SeasonDetails[] | undefined {
+  const out: SeasonDetails[] = []
+  for (const chunk of chunks(numbers)) {
+    const res = peek<Record<string, unknown>>(`/tv/${tvId}`, seasonsParams(chunk))
+    if (!res) return undefined
+    out.push(...pick(res, chunk))
   }
   return out
 }
